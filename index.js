@@ -56,14 +56,6 @@ app.post('/api/enquiry', async (req, res) => {
   const safeTimeline = timeline ? escapeHtml(timeline.trim()) : '';
   const safeMessage = message ? escapeHtml(message.trim()) : '';
 
-  const initials =
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => (w[0] ? w[0].toUpperCase() : ''))
-      .join('') || 'TC';
-
   const digits = String(phone).replace(/\D/g, '');
   const waNumber = digits.length === 10 ? `91${digits}` : digits;
 
@@ -79,62 +71,69 @@ app.post('/api/enquiry', async (req, res) => {
     })
     .toUpperCase();
 
-  const specCards = [
-    {
-      label: 'Phone Number',
-      value: `<a href="tel:${safePhone}" style="color:#0B1F3A;text-decoration:none;font-weight:700;">${safePhone}</a>`,
-    },
-    safeEmail && {
-      label: 'Email Address',
-      value: `<a href="mailto:${safeEmail}" style="color:#0084D1;text-decoration:none;font-weight:600;word-break:break-all;">${safeEmail}</a>`,
-    },
+  const renderCard = (label, value) => `
+    <div style="background:#F8FAFC;border:1px solid #E6ECF2;border-radius:10px;padding:13px 16px;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:5px;">
+        ${label}
+      </div>
+      <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;">
+        ${value}
+      </div>
+    </div>
+  `;
+
+  const rows = [];
+
+  // Row 1: Client Name + Phone Number
+  rows.push(`
+    <tr>
+      <td width="50%" valign="top" style="padding:0 6px 12px 0;">
+        ${renderCard('Full Name', `<span style="color:#0B1F3A;font-weight:700;">${safeName}</span>`)}
+      </td>
+      <td width="50%" valign="top" style="padding:0 0 12px 6px;">
+        ${renderCard('Phone Number', `<a href="tel:${safePhone}" style="color:#0B1F3A;text-decoration:none;font-weight:700;">${safePhone}</a>`)}
+      </td>
+    </tr>
+  `);
+
+  // Row 2: Full-width Email Card (never wraps awkwardly)
+  if (safeEmail) {
+    rows.push(`
+      <tr>
+        <td colspan="2" valign="top" style="padding:0 0 12px 0;">
+          ${renderCard('Email Address', `<a href="mailto:${safeEmail}" style="color:#0084D1;text-decoration:none;font-weight:600;">${safeEmail}</a>`)}
+        </td>
+      </tr>
+    `);
+  }
+
+  // Remaining optional project specs in clean 2-column pairs
+  const extraSpecs = [
     safeLocation && { label: 'Site Location', value: safeLocation },
     safeArea && { label: 'Approx. Area', value: safeArea },
     safeBudget && { label: 'Budget Range', value: safeBudget },
     safeTimeline && { label: 'Expected Timeline', value: safeTimeline },
   ].filter(Boolean);
 
-  const specRowsHtml = [];
-  for (let i = 0; i < specCards.length; i += 2) {
-    const left = specCards[i];
-    const right = specCards[i + 1];
+  for (let i = 0; i < extraSpecs.length; i += 2) {
+    const left = extraSpecs[i];
+    const right = extraSpecs[i + 1];
     if (right) {
-      specRowsHtml.push(`
+      rows.push(`
         <tr>
           <td width="50%" valign="top" style="padding:0 6px 12px 0;">
-            <div style="background:#F8FAFC;border:1px solid #E6ECF2;border-radius:10px;padding:14px 16px;">
-              <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:6px;">
-                ${left.label}
-              </div>
-              <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;">
-                ${left.value}
-              </div>
-            </div>
+            ${renderCard(left.label, left.value)}
           </td>
           <td width="50%" valign="top" style="padding:0 0 12px 6px;">
-            <div style="background:#F8FAFC;border:1px solid #E6ECF2;border-radius:10px;padding:14px 16px;">
-              <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:6px;">
-                ${right.label}
-              </div>
-              <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;">
-                ${right.value}
-              </div>
-            </div>
+            ${renderCard(right.label, right.value)}
           </td>
         </tr>
       `);
     } else {
-      specRowsHtml.push(`
+      rows.push(`
         <tr>
           <td colspan="2" valign="top" style="padding:0 0 12px 0;">
-            <div style="background:#F8FAFC;border:1px solid #E6ECF2;border-radius:10px;padding:14px 16px;">
-              <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:6px;">
-                ${left.label}
-              </div>
-              <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;">
-                ${left.value}
-              </div>
-            </div>
+            ${renderCard(left.label, left.value)}
           </td>
         </tr>
       `);
@@ -203,39 +202,31 @@ app.post('/api/enquiry', async (req, res) => {
                 </td>
               </tr>
 
-              <!-- Client Hero Spotlight -->
+              <!-- Section Title & Project Type Pill -->
               <tr>
-                <td style="padding:26px 30px 22px;">
+                <td style="padding:24px 30px 16px;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                     <tr>
-                      <td width="54" valign="middle" style="padding-right:16px;">
-                        <div style="width:52px;height:52px;border-radius:14px;background:#0B1F3A;color:#FFFFFF;font-size:18px;font-weight:800;letter-spacing:0.5px;text-align:center;line-height:52px;">
-                          ${escapeHtml(initials)}
+                      <td valign="middle">
+                        <div style="font-size:17px;font-weight:800;color:#0B1F3A;letter-spacing:-0.2px;">
+                          Enquiry Details
                         </div>
                       </td>
-                      <td valign="middle">
-                        <div style="font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#00A3F5;margin-bottom:4px;">
-                          Prospective Client
-                        </div>
-                        <div style="font-size:22px;font-weight:800;color:#0B1F3A;letter-spacing:-0.3px;line-height:1.2;">
-                          ${safeName}
-                        </div>
-                        <div style="margin-top:7px;">
-                          <span style="display:inline-block;background:#EFF8FF;border:1px solid #BAE6FD;color:#0369A1;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;">
-                            ${safeProject}
-                          </span>
-                        </div>
+                      <td align="right" valign="middle">
+                        <span style="display:inline-block;background:#EFF8FF;border:1px solid #BAE6FD;color:#0369A1;font-size:12px;font-weight:700;padding:5px 13px;border-radius:999px;">
+                          ${safeProject}
+                        </span>
                       </td>
                     </tr>
                   </table>
                 </td>
               </tr>
 
-              <!-- Bento Spec Grid -->
+              <!-- Clean Spec Grid -->
               <tr>
-                <td style="padding:0 30px 10px;">
+                <td style="padding:0 30px 8px;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                    ${specRowsHtml.join('')}
+                    ${rows.join('')}
                   </table>
                 </td>
               </tr>
