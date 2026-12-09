@@ -75,9 +75,7 @@ app.post('/api/enquiry', async (req, res) => {
       <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:5px;">
         ${label}
       </div>
-      <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;${extraValueStyle}">
-        ${value}
-      </div>
+      <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;${extraValueStyle}">${value}</div>
     </div>
   `;
 
@@ -128,9 +126,13 @@ app.post('/api/enquiry', async (req, res) => {
     `);
   }
 
-  // Row 3+: Site Location (City) & Optional Specs
+  // Row 3+: Site Location (Left) | Nature of Enquiry (Right) & Optional Specs
   const extraSpecs = [
     safeLocation && { label: 'Site Location', value: safeLocation },
+    {
+      label: 'Nature of Enquiry',
+      value: `<span style="color:#0369A1;font-weight:700;">${safeProject}</span>`,
+    },
     safeArea && { label: 'Approx. Area', value: safeArea },
     safeBudget && { label: 'Budget Range', value: safeBudget },
     safeTimeline && { label: 'Expected Timeline', value: safeTimeline },
@@ -226,23 +228,12 @@ app.post('/api/enquiry', async (req, res) => {
                 </td>
               </tr>
 
-              <!-- Section Title & Project Type Pill -->
+              <!-- Section Title -->
               <tr>
-                <td style="padding:24px 30px 16px;">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                    <tr>
-                      <td valign="middle">
-                        <div style="font-size:17px;font-weight:800;color:#0B1F3A;letter-spacing:-0.2px;">
-                          Enquiry Details
-                        </div>
-                      </td>
-                      <td align="right" valign="middle">
-                        <span style="display:inline-block;background:#EFF8FF;border:1px solid #BAE6FD;color:#0369A1;font-size:12px;font-weight:700;padding:5px 13px;border-radius:999px;">
-                          ${safeProject}
-                        </span>
-                      </td>
-                    </tr>
-                  </table>
+                <td style="padding:24px 30px 14px;">
+                  <div style="font-size:17px;font-weight:800;color:#0B1F3A;letter-spacing:-0.2px;">
+                    Enquiry Details
+                  </div>
                 </td>
               </tr>
 
