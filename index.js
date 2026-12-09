@@ -312,8 +312,8 @@ app.post('/api/enquiry', async (req, res) => {
       },
       body: JSON.stringify({
         from: 'TAC Website Enquiry <noreply@tamilarasanconstruction.com>',
-        // to: [process.env.NOTIFY_EMAIL || 'tamilarasanconstructionmdu777@gmail.com'],
-        to: ['techvoicewebsitedevelopment@gmail.com'],
+        to: [process.env.NOTIFY_EMAIL || 'tamilarasanconstructionmdu777@gmail.com'],
+        // to: ['techvoicewebsitedevelopment@gmail.com'],
         ...(email && { reply_to: email.trim() }),
         subject: `New Enquiry: ${name.trim()} — ${projectType.trim()}`,
         html: htmlTemplate,
