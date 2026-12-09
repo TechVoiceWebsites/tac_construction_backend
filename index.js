@@ -56,32 +56,37 @@ app.post('/api/enquiry', async (req, res) => {
   const safeTimeline = timeline ? escapeHtml(timeline.trim()) : '';
   const safeMessage = message ? escapeHtml(message.trim()) : '';
 
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => (w[0] ? w[0].toUpperCase() : ''))
+      .join('') || 'TC';
+
   const digits = String(phone).replace(/\D/g, '');
   const waNumber = digits.length === 10 ? `91${digits}` : digits;
 
-  const receivedAt = new Date().toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
+  const receivedAt = new Date()
+    .toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+    .toUpperCase();
 
-  const detailRows = [
-    { label: 'Client Name', value: `<strong>${safeName}</strong>` },
+  const specCards = [
     {
       label: 'Phone Number',
-      value: `<a href="tel:${safePhone}" style="color:#0084d1;text-decoration:none;font-weight:600;">${safePhone}</a>`,
+      value: `<a href="tel:${safePhone}" style="color:#0B1F3A;text-decoration:none;font-weight:700;">${safePhone}</a>`,
     },
     safeEmail && {
       label: 'Email Address',
-      value: `<a href="mailto:${safeEmail}" style="color:#0084d1;text-decoration:none;font-weight:600;">${safeEmail}</a>`,
-    },
-    {
-      label: 'Project Type',
-      value: `<span style="display:inline-block;background:#e0f4ff;color:#0369a1;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px;">${safeProject}</span>`,
+      value: `<a href="mailto:${safeEmail}" style="color:#0084D1;text-decoration:none;font-weight:600;word-break:break-all;">${safeEmail}</a>`,
     },
     safeLocation && { label: 'Site Location', value: safeLocation },
     safeArea && { label: 'Approx. Area', value: safeArea },
@@ -89,111 +94,191 @@ app.post('/api/enquiry', async (req, res) => {
     safeTimeline && { label: 'Expected Timeline', value: safeTimeline },
   ].filter(Boolean);
 
-  const rowsHtml = detailRows
-    .map(
-      (row, idx) => `
-      <tr>
-        <td style="padding:12px 16px;width:36%;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#64748b;background:#f8fafc;border-bottom:${idx === detailRows.length - 1 ? 'none' : '1px solid #e2e8f0'};vertical-align:top;">
-          ${row.label}
-        </td>
-        <td style="padding:12px 16px;font-size:14px;color:#0f172a;background:#ffffff;border-bottom:${idx === detailRows.length - 1 ? 'none' : '1px solid #e2e8f0'};vertical-align:top;">
-          ${row.value}
-        </td>
-      </tr>
-    `
-    )
-    .join('');
+  const specRowsHtml = [];
+  for (let i = 0; i < specCards.length; i += 2) {
+    const left = specCards[i];
+    const right = specCards[i + 1];
+    if (right) {
+      specRowsHtml.push(`
+        <tr>
+          <td width="50%" valign="top" style="padding:0 6px 12px 0;">
+            <div style="background:#F8FAFC;border:1px solid #E6ECF2;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:6px;">
+                ${left.label}
+              </div>
+              <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;">
+                ${left.value}
+              </div>
+            </div>
+          </td>
+          <td width="50%" valign="top" style="padding:0 0 12px 6px;">
+            <div style="background:#F8FAFC;border:1px solid #E6ECF2;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:6px;">
+                ${right.label}
+              </div>
+              <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;">
+                ${right.value}
+              </div>
+            </div>
+          </td>
+        </tr>
+      `);
+    } else {
+      specRowsHtml.push(`
+        <tr>
+          <td colspan="2" valign="top" style="padding:0 0 12px 0;">
+            <div style="background:#F8FAFC;border:1px solid #E6ECF2;border-radius:10px;padding:14px 16px;">
+              <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:6px;">
+                ${left.label}
+              </div>
+              <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;">
+                ${left.value}
+              </div>
+            </div>
+          </td>
+        </tr>
+      `);
+    }
+  }
 
   const htmlTemplate = `
   <!DOCTYPE html>
   <html>
-    <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;padding:28px 14px;">
+    <body style="margin:0;padding:0;background-color:#F4F6F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F6F9;padding:32px 14px;">
         <tr>
           <td align="center">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 10px 30px rgba(10,28,46,0.08);">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;box-shadow:0 16px 40px rgba(11,31,58,0.07);">
               
-              <!-- Header -->
+              <!-- Precision Architectural Brand Accent Bar -->
               <tr>
-                <td style="background:#0a1c2e;padding:26px 28px;border-bottom:4px solid #00A3F5;">
+                <td style="padding:0;line-height:0;font-size:0;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                     <tr>
-                      <td>
-                        <span style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#38bdf8;margin-bottom:6px;">
-                          TAMILARASAN CONSTRUCTION
-                        </span>
-                        <h1 style="margin:0;font-size:22px;line-height:1.25;font-weight:800;color:#ffffff;letter-spacing:-0.2px;">
-                          New Website Enquiry
-                        </h1>
-                        <p style="margin:6px 0 0;font-size:12px;color:#94a3b8;">
-                          Received on ${receivedAt} IST
-                        </p>
+                      <td width="72%" height="4" style="background:#0B1F3A;"></td>
+                      <td width="22%" height="4" style="background:#00A3F5;"></td>
+                      <td width="6%" height="4" style="background:#E62E2D;"></td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- Minimal Brand Header -->
+              <tr>
+                <td style="padding:24px 30px 20px;border-bottom:1px solid #EEF2F6;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td valign="middle">
+                        <table role="presentation" cellpadding="0" cellspacing="0">
+                          <tr>
+                            <td style="padding-right:12px;">
+                              <img
+                                src="https://tamilarasanconstruction.com/logo/Logo.jpeg"
+                                alt="TAC"
+                                height="40"
+                                style="display:block;height:40px;width:auto;border-radius:6px;"
+                              />
+                            </td>
+                            <td>
+                              <div style="font-size:13px;font-weight:800;letter-spacing:0.6px;color:#0B1F3A;text-transform:uppercase;">
+                                Tamilarasan Construction
+                              </div>
+                              <div style="font-size:11px;color:#64748B;margin-top:2px;">
+                                Website Enquiry Desk
+                              </div>
+                            </td>
+                          </tr>
+                        </table>
                       </td>
-                      <td align="right" valign="top">
-                        <span style="display:inline-block;background:rgba(0,163,245,0.16);border:1px solid rgba(56,189,248,0.4);color:#7dd3fc;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;padding:6px 12px;border-radius:999px;">
-                          New Lead
+                      <td align="right" valign="middle">
+                        <span style="display:inline-block;background:#0B1F3A;color:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;padding:5px 11px;border-radius:999px;">
+                          New Enquiry
                         </span>
+                        <div style="font-size:10px;font-weight:600;color:#94A3B8;margin-top:6px;letter-spacing:0.3px;">
+                          ${receivedAt} IST
+                        </div>
                       </td>
                     </tr>
                   </table>
                 </td>
               </tr>
 
-              <!-- Intro Lead Strip -->
+              <!-- Client Hero Spotlight -->
               <tr>
-                <td style="padding:22px 28px 10px;">
-                  <p style="margin:0;font-size:14px;line-height:1.6;color:#334155;">
-                    You have received a new enquiry from <strong style="color:#0a1c2e;">${safeName}</strong> regarding <strong style="color:#0084d1;">${safeProject}</strong>.
-                  </p>
-                </td>
-              </tr>
-
-              <!-- Details Card Table -->
-              <tr>
-                <td style="padding:12px 28px 18px;">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;border-collapse:separate;border-spacing:0;">
-                    ${rowsHtml}
+                <td style="padding:26px 30px 22px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td width="54" valign="middle" style="padding-right:16px;">
+                        <div style="width:52px;height:52px;border-radius:14px;background:#0B1F3A;color:#FFFFFF;font-size:18px;font-weight:800;letter-spacing:0.5px;text-align:center;line-height:52px;">
+                          ${escapeHtml(initials)}
+                        </div>
+                      </td>
+                      <td valign="middle">
+                        <div style="font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#00A3F5;margin-bottom:4px;">
+                          Prospective Client
+                        </div>
+                        <div style="font-size:22px;font-weight:800;color:#0B1F3A;letter-spacing:-0.3px;line-height:1.2;">
+                          ${safeName}
+                        </div>
+                        <div style="margin-top:7px;">
+                          <span style="display:inline-block;background:#EFF8FF;border:1px solid #BAE6FD;color:#0369A1;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;">
+                            ${safeProject}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
                   </table>
                 </td>
               </tr>
 
-              <!-- Project Details / Message -->
+              <!-- Bento Spec Grid -->
+              <tr>
+                <td style="padding:0 30px 10px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    ${specRowsHtml.join('')}
+                  </table>
+                </td>
+              </tr>
+
+              <!-- Project Brief / Message -->
               ${
                 safeMessage
                   ? `
               <tr>
-                <td style="padding:0 28px 22px;">
-                  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#64748b;margin-bottom:8px;">
-                    Project Details / Message
+                <td style="padding:4px 30px 24px;">
+                  <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-left:3px solid #0B1F3A;border-radius:10px;padding:16px 18px;">
+                    <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:8px;">
+                      Project Brief &amp; Notes
+                    </div>
+                    <div style="font-size:14px;line-height:1.7;color:#1E293B;white-space:pre-line;">${safeMessage}</div>
                   </div>
-                  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #00A3F5;border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.65;color:#1e293b;white-space:pre-line;">${safeMessage}</div>
                 </td>
               </tr>
               `
                   : ''
               }
 
-              <!-- Quick Action Buttons -->
+              <!-- Executive Quick Actions -->
               <tr>
-                <td style="padding:4px 28px 28px;">
+                <td style="padding:2px 30px 28px;">
                   <table role="presentation" cellpadding="0" cellspacing="0">
                     <tr>
                       <td style="padding-right:10px;">
-                        <a href="tel:${safePhone}" style="display:inline-block;background:#0a1c2e;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;padding:11px 18px;border-radius:8px;">
-                          &#128222; Call Client
+                        <a href="tel:${safePhone}" style="display:inline-block;background:#0B1F3A;color:#FFFFFF;font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;padding:12px 20px;border-radius:8px;">
+                          Call Client
                         </a>
                       </td>
                       <td style="padding-right:10px;">
-                        <a href="https://wa.me/${waNumber}" style="display:inline-block;background:#16a34a;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;padding:11px 18px;border-radius:8px;">
-                          &#128172; WhatsApp
+                        <a href="https://wa.me/${waNumber}" style="display:inline-block;background:#0F9D58;color:#FFFFFF;font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;padding:12px 20px;border-radius:8px;">
+                          WhatsApp
                         </a>
                       </td>
                       ${
                         safeEmail
                           ? `
                       <td>
-                        <a href="mailto:${safeEmail}" style="display:inline-block;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;font-size:13px;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:8px;">
-                          &#9993; Reply Email
+                        <a href="mailto:${safeEmail}" style="display:inline-block;background:#FFFFFF;color:#0B1F3A;border:1px solid #CBD5E1;font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;text-decoration:none;padding:11px 18px;border-radius:8px;">
+                          Reply Email
                         </a>
                       </td>
                       `
@@ -204,12 +289,21 @@ app.post('/api/enquiry', async (req, res) => {
                 </td>
               </tr>
 
-              <!-- Footer -->
+              <!-- Minimal Footer -->
               <tr>
-                <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 28px;text-align:center;">
-                  <p style="margin:0;font-size:12px;color:#64748b;">
-                    Sent automatically from <strong style="color:#0a1c2e;">tamilarasanconstruction.com</strong> enquiry form.
-                  </p>
+                <td style="background:#F8FAFC;border-top:1px solid #EEF2F6;padding:18px 30px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td style="font-size:11px;color:#64748B;line-height:1.5;">
+                        <strong style="color:#0B1F3A;">Tamilarasan Construction</strong> &middot; Madurai, Tamil Nadu
+                      </td>
+                      <td align="right" style="font-size:11px;">
+                        <a href="https://tamilarasanconstruction.com" style="color:#0084D1;text-decoration:none;font-weight:600;">
+                          tamilarasanconstruction.com
+                        </a>
+                      </td>
+                    </tr>
+                  </table>
                 </td>
               </tr>
 
@@ -233,7 +327,7 @@ app.post('/api/enquiry', async (req, res) => {
         // to: [process.env.NOTIFY_EMAIL || 'tamilarasanconstructionmdu777@gmail.com'],
         to: ['techvoicewebsitedevelopment@gmail.com'],
         ...(email && { reply_to: email.trim() }),
-        subject: `New Enquiry: ${name.trim()} (${projectType.trim()})`,
+        subject: `New Enquiry: ${name.trim()} — ${projectType.trim()}`,
         html: htmlTemplate,
       }),
     });
