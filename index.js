@@ -30,8 +30,9 @@ app.get('/', (req, res) => {
 });
 
 app.post('/api/enquiry', async (req, res) => {
-  const {
+  let {
     name,
+    company,
     phone,
     email,
     projectType,
@@ -46,7 +47,17 @@ app.post('/api/enquiry', async (req, res) => {
     return res.status(400).json({ message: 'Name, phone number and project type are required.' });
   }
 
+  // Auto-split Company Name if sent inside message from Contact form
+  if (!company && typeof message === 'string' && message.startsWith('Company / Organisation:')) {
+    const match = message.match(/^Company \/ Organisation:\s*(.+?)(?:\r?\n\r?\n|\r?\n|$)([\s\S]*)$/);
+    if (match) {
+      company = match[1].trim();
+      message = (match[2] || '').trim();
+    }
+  }
+
   const safeName = escapeHtml(name.trim());
+  const safeCompany = company ? escapeHtml(company.trim()) : '';
   const safePhone = escapeHtml(phone.trim());
   const safeEmail = email ? escapeHtml(email.trim()) : '';
   const safeProject = escapeHtml(projectType.trim());
@@ -59,24 +70,12 @@ app.post('/api/enquiry', async (req, res) => {
   const digits = String(phone).replace(/\D/g, '');
   const waNumber = digits.length === 10 ? `91${digits}` : digits;
 
-  const receivedAt = new Date()
-    .toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    })
-    .toUpperCase();
-
-  const renderCard = (label, value) => `
+  const renderCard = (label, value, extraValueStyle = '') => `
     <div style="background:#F8FAFC;border:1px solid #E6ECF2;border-radius:10px;padding:13px 16px;">
       <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:5px;">
         ${label}
       </div>
-      <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;">
+      <div style="font-size:14px;font-weight:600;color:#0F172A;line-height:1.45;${extraValueStyle}">
         ${value}
       </div>
     </div>
@@ -84,7 +83,7 @@ app.post('/api/enquiry', async (req, res) => {
 
   const rows = [];
 
-  // Row 1: Client Name + Phone Number
+  // Row 1: Full Name (Left) | Phone Number (Right)
   rows.push(`
     <tr>
       <td width="50%" valign="top" style="padding:0 6px 12px 0;">
@@ -96,8 +95,22 @@ app.post('/api/enquiry', async (req, res) => {
     </tr>
   `);
 
-  // Row 2: Full-width Email Card (never wraps awkwardly)
-  if (safeEmail) {
+  // Row 2: Email Address (Left) | Company Name (Right)
+  if (safeEmail && safeCompany) {
+    rows.push(`
+      <tr>
+        <td width="55%" valign="top" style="padding:0 6px 12px 0;">
+          ${renderCard(
+            'Email Address',
+            `<a href="mailto:${safeEmail}" style="color:#0084D1;text-decoration:none;font-weight:600;font-size:13px;word-break:break-word;">${safeEmail}</a>`
+          )}
+        </td>
+        <td width="45%" valign="top" style="padding:0 0 12px 6px;">
+          ${renderCard('Company Name', `<span style="color:#0B1F3A;font-weight:700;">${safeCompany}</span>`)}
+        </td>
+      </tr>
+    `);
+  } else if (safeEmail) {
     rows.push(`
       <tr>
         <td colspan="2" valign="top" style="padding:0 0 12px 0;">
@@ -105,9 +118,17 @@ app.post('/api/enquiry', async (req, res) => {
         </td>
       </tr>
     `);
+  } else if (safeCompany) {
+    rows.push(`
+      <tr>
+        <td colspan="2" valign="top" style="padding:0 0 12px 0;">
+          ${renderCard('Company Name', `<span style="color:#0B1F3A;font-weight:700;">${safeCompany}</span>`)}
+        </td>
+      </tr>
+    `);
   }
 
-  // Remaining optional project specs in clean 2-column pairs
+  // Row 3+: Site Location (City) & Optional Specs
   const extraSpecs = [
     safeLocation && { label: 'Site Location', value: safeLocation },
     safeArea && { label: 'Approx. Area', value: safeArea },
@@ -138,6 +159,17 @@ app.post('/api/enquiry', async (req, res) => {
         </tr>
       `);
     }
+  }
+
+  // Comments directly below Site Location / Specs
+  if (safeMessage) {
+    rows.push(`
+      <tr>
+        <td colspan="2" valign="top" style="padding:0 0 12px 0;">
+          ${renderCard('Comments', safeMessage, 'font-weight:500;color:#1E293B;line-height:1.65;white-space:pre-line;')}
+        </td>
+      </tr>
+    `);
   }
 
   const htmlTemplate = `
@@ -189,14 +221,6 @@ app.post('/api/enquiry', async (req, res) => {
                           </tr>
                         </table>
                       </td>
-                      <td align="right" valign="middle">
-                        <span style="display:inline-block;background:#0B1F3A;color:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;padding:5px 11px;border-radius:999px;">
-                          New Enquiry
-                        </span>
-                        <div style="font-size:10px;font-weight:600;color:#94A3B8;margin-top:6px;letter-spacing:0.3px;">
-                          ${receivedAt} IST
-                        </div>
-                      </td>
                     </tr>
                   </table>
                 </td>
@@ -222,32 +246,14 @@ app.post('/api/enquiry', async (req, res) => {
                 </td>
               </tr>
 
-              <!-- Clean Spec Grid -->
+              <!-- Clean Spec & Comments Grid -->
               <tr>
-                <td style="padding:0 30px 8px;">
+                <td style="padding:0 30px 16px;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                     ${rows.join('')}
                   </table>
                 </td>
               </tr>
-
-              <!-- Project Brief / Message -->
-              ${
-                safeMessage
-                  ? `
-              <tr>
-                <td style="padding:4px 30px 24px;">
-                  <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-left:3px solid #0B1F3A;border-radius:10px;padding:16px 18px;">
-                    <div style="font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#64748B;margin-bottom:8px;">
-                      Project Brief &amp; Notes
-                    </div>
-                    <div style="font-size:14px;line-height:1.7;color:#1E293B;white-space:pre-line;">${safeMessage}</div>
-                  </div>
-                </td>
-              </tr>
-              `
-                  : ''
-              }
 
               <!-- Executive Quick Actions -->
               <tr>
